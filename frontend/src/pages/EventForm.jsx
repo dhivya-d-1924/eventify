@@ -21,7 +21,7 @@ export default function EventForm() {
       if (f.event_format === 'online' && !f.online_link) e.online_link = 'Meeting URL required'; if (f.event_format === 'in_person' && !f.venue) e.venue = 'Venue required' }
     return e }
   const save = async (status) => { const e = validate(status); setErrs(e); if (Object.keys(e).length) return toast('Fix the highlighted fields', 'err')
-    const fd = new FormData(); Object.entries({ ...f, status }).forEach(([k, v]) => { if (!['technologies', 'banner', 'banner_image', 'category_name', 'slug', 'owner'].includes(k) && v != null) fd.append(k, v) })
+    const fd = new FormData(); Object.entries({ ...f, status }).forEach(([k, v]) => { if (!['technologies', 'banner', 'banner_image', 'category_name', 'slug', 'owner', 'is_featured', 'time_status', 'days_until', 'registration_open'].includes(k) && v != null) fd.append(k, v) })
     fd.append('category', f.category); f.technologies.split(',').map((t) => t.trim()).filter(Boolean).forEach((t) => fd.append('technologies', t)); if (file) fd.append('banner_image', file)
     setBusy(true)
     try { id ? await api.patch(`/events/${id}/`, fd) : await api.post('/events/', fd); toast(status === 'published' ? 'Published' : 'Draft saved'); nav('/dashboard') }

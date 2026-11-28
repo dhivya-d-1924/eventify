@@ -1,6 +1,11 @@
+from datetime import datetime
 from django.utils import timezone
 from rest_framework import serializers
 from .models import Category, Event, Technology
+def _span(o):
+    tz = timezone.get_current_timezone()
+    return (timezone.make_aware(datetime.combine(o.event_date, o.start_time), tz),
+            timezone.make_aware(datetime.combine(o.event_date, o.end_time), tz))
 class CategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = Category
@@ -12,14 +17,26 @@ class EventSerializer(serializers.ModelSerializer):
     technologies = TechField(child=serializers.CharField(max_length=50), required=False)
     category_name = serializers.CharField(source="category.name", read_only=True)
     banner = serializers.SerializerMethodField()
+    time_status = serializers.SerializerMethodField()
+    days_until = serializers.SerializerMethodField()
+    registration_open = serializers.SerializerMethodField()
     class Meta:
         model = Event
         fields = ["id", "title", "slug", "summary", "description", "banner_url", "banner_image", "banner",
             "category", "category_name", "technologies", "event_date", "start_time", "end_time",
             "event_format", "venue", "online_link", "target_audience", "registration_url", "organizer",
-            "status", "is_featured", "created_at", "updated_at"]
+            "status", "is_featured", "time_status", "days_until", "registration_open", "created_at", "updated_at"]
         read_only_fields = ["slug", "created_at", "updated_at"]
         extra_kwargs = {"banner_image": {"write_only": True}}
+    def get_time_status(self, o):
+        now, (st, en) = timezone.now(), _span(o)
+        if now > en: return "ended"
+        if now >= st: return "live"
+        return "today" if o.event_date == timezone.localdate() else "upcoming"
+    def get_days_until(self, o):
+        return (o.event_date - timezone.localdate()).days
+    def get_registration_open(self, o):
+        return o.status == "published" and timezone.now() <= _span(o)[1]
     def get_banner(self, o):
         if o.banner_image:
             req = self.context.get("request")
@@ -50,6 +67,15 @@ class EventSerializer(serializers.ModelSerializer):
             v = g(k)
             if v and not v.lower().startswith(("http://", "https://")):
                 errors[k] = "Only http(s) URLs are allowed."
+        req = self.context.get("request")
+        if "is_featured" in attrs and not (req and req.user.is_authenticated and req.user.role == "admin"):
+            errors["is_featured"] = "Only admins can feature events."
+        if g("status") == "published" and g("event_format") == "in_person" and (g("venue") or "").strip() and date and start and end:
+            clash = Event.objects.filter(status="published", event_format="in_person", venue__iexact=g("venue").strip(),
+                event_date=date, start_time__lt=end, end_time__gt=start)
+            if self.instance: clash = clash.exclude(pk=self.instance.pk)
+            if clash.exists():
+                errors["venue"] = f"This venue is already booked for \"{clash.first().title}\" at that time."
         if errors:
             raise serializers.ValidationError(errors)
         return attrs

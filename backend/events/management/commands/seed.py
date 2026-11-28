@@ -11,6 +11,9 @@ SAMPLES = [
  ("Cloud Computing and DevOps Summit", "Conference", ["AWS", "DevOps"], "online", 30, False),
  ("Generative AI Hackathon", "Hackathon", ["AI", "Python"], "in_person", 45, True),
  ("Cybersecurity Awareness Workshop", "Workshop", ["Security"], "online", 15, False)]
+U = "https://images.unsplash.com/photo-%s?auto=format&fit=crop&w=1200&q=70"
+IMAGES = [U % "1517694712202-14dd9538aa97", U % "1677442136019-21780ecad995", U % "1531482615713-2afd69097998",
+          U % "1451187580459-43490279c0fa", U % "1504384308090-c894fdcc538d", U % "1550751827-4bd374c3f58b"]
 class Command(BaseCommand):
     help = "Seed categories, organizer accounts and sample events"
     def handle(self, *a, **k):
@@ -24,10 +27,10 @@ class Command(BaseCommand):
             Category.objects.get_or_create(name=name)
         for i, (t, cat, techs, fmt, days, feat) in enumerate(SAMPLES):
             if Event.objects.filter(title=t).exists():
-                continue
+                Event.objects.filter(title=t).update(banner_url=IMAGES[i]); continue
             e = Event.objects.create(title=t, summary=f"Talks, live demos and networking: {t}.",
                 description=f"{t}\n\nJoin industry mentors for sessions, hands-on labs and Q&A.",
-                banner_url=f"https://picsum.photos/seed/eventify{i}/1200/600", category=Category.objects.get(name=cat),
+                banner_url=IMAGES[i], category=Category.objects.get(name=cat),
                 event_date=timezone.localdate() + timedelta(days=days), start_time=time(10), end_time=time(16),
                 event_format=fmt, venue="Chennai Trade Centre" if fmt == "in_person" else "",
                 online_link="https://meet.example.com/eventify" if fmt == "online" else "",

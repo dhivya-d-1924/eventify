@@ -3,9 +3,10 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import { Search, Sparkles, ShieldCheck, Share2, Zap } from 'lucide-react'
 import api, { errMsg } from '../services/api'
+import Hero3D from '../components/Hero3D'
 import EventCard, { Skeletons } from '../components/EventCard'
-const Row = ({ title, items, err, loading }) => <section className="mt-16"><h2 className="text-2xl font-extrabold mb-6">{title}</h2>
-  <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{loading ? <Skeletons n={3} /> : err ? <p className="text-red-300">{err}</p> : items.length ? items.map((e) => <EventCard key={e.id} ev={e} />) : <p className="text-slate-400">No events yet.</p>}</div></section>
+const Row = ({ title, items, err, loading }) => <motion.section initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-60px' }} className="mt-16"><h2 className="text-2xl font-extrabold mb-6">{title}</h2>
+  <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{loading ? <Skeletons n={3} /> : err ? <p className="text-red-300">{err}</p> : items.length ? items.map((e) => <EventCard key={e.id} ev={e} />) : <p className="text-slate-400">No events yet.</p>}</div></motion.section>
 export default function Home() {
   const [q, setQ] = useState(''), nav = useNavigate(), loc = useLocation(), reduce = useReducedMotion()
   const [d, setD] = useState({ featured: [], upcoming: [], cats: [] }), [loading, setLoading] = useState(true), [err, setErr] = useState('')
@@ -14,17 +15,18 @@ export default function Home() {
     .then(([f, u, c]) => setD({ featured: f.data, upcoming: u.data, cats: c.data })).catch((e) => setErr(errMsg(e))).finally(() => setLoading(false)) }, [])
   useEffect(() => { if (loc.hash && !loading) document.querySelector(loc.hash)?.scrollIntoView({ behavior: 'smooth' }) }, [loc.hash, loading])
   return <>
-    <section className="relative text-center py-16 sm:py-24">
-      {!reduce && [['top-4 left-[6%]', 'from-electric'], ['top-32 right-[8%]', 'from-violet'], ['bottom-0 left-[20%]', 'from-fuchsia-500']].map(([p, c], i) =>
-        <div key={i} className={`absolute ${p} w-14 h-14 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-br ${c} to-transparent opacity-60 blur-[1px]`} style={{ animation: `float ${6 + i * 2}s ease-in-out infinite` }} />)}
-      <motion.div style={{ y: py }} className="relative">
-        <h1 className="text-4xl sm:text-6xl font-extrabold leading-tight max-w-3xl mx-auto">Discover Events That Inspire You</h1>
-        <p className="mt-4 text-slate-300 max-w-xl mx-auto">Explore technology conferences, workshops, hackathons, networking events and more.</p>
-        <form onSubmit={(e) => { e.preventDefault(); nav(`/events?search=${encodeURIComponent(q)}`) }} className="glass mt-8 max-w-xl mx-auto p-2 flex gap-2">
+    <section className="relative py-10 sm:py-16 grid lg:grid-cols-2 gap-8 items-center text-center lg:text-left">
+      <motion.div style={{ y: py }}>
+        <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-sm mb-4"><Sparkles size={14} className="text-electric" />Tech events, all in one place</span>
+        <h1 className="text-4xl sm:text-6xl font-extrabold leading-tight">Discover Events That Inspire You</h1>
+        <p className="mt-4 text-slate-300 max-w-xl mx-auto lg:mx-0">Explore technology conferences, workshops, hackathons, networking events and more.</p>
+        <form onSubmit={(e) => { e.preventDefault(); nav(`/events?search=${encodeURIComponent(q)}`) }} className="glass mt-8 max-w-xl mx-auto lg:mx-0 p-2 flex gap-2">
           <input className="input !border-0 !bg-transparent" placeholder="Search events, e.g. Python" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search events" />
           <button className="btn btn-primary"><Search size={18} />Search</button></form>
         <Link to="/events" className="btn btn-ghost mt-5">Explore Events</Link>
-      </motion.div></section>
+      </motion.div>
+      <Hero3D />
+    </section>
     <Row title="Featured events" items={d.featured} err={err} loading={loading} />
     <section id="categories" className="mt-16 scroll-mt-24"><h2 className="text-2xl font-extrabold mb-6">Popular categories</h2><div className="flex flex-wrap gap-3">
       {d.cats.map((c) => <Link key={c.id} to={`/events?category=${c.slug}`} className="glass px-5 py-3 hover:bg-electric/30 hover:-translate-y-1 transition">{c.name}</Link>)}</div></section>

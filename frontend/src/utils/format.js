@@ -13,5 +13,18 @@ export async function shareEvent(ev, toast) {
   copyLink(url, toast)
 }
 export const safeUrl = (u) => /^https?:\/\//i.test(u || '') ? u : '#'
-export const FALLBACK = "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='800' height='400'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#2f6bff'/><stop offset='1' stop-color='#5b21b6'/></linearGradient></defs><rect width='800' height='400' fill='url(#g)'/></svg>")
-export const onImgError = (e) => { e.currentTarget.onerror = null; e.currentTarget.src = FALLBACK }
+const THEMES = [[/security|cyber/i, '🔐', '#0f766e', '#1e3a8a'], [/ai|machine|generative/i, '🤖', '#7c3aed', '#2563eb'], [/cloud|devops/i, '☁️', '#0ea5e9', '#4f46e5'],
+  [/hackathon/i, '🚀', '#db2777', '#7c3aed'], [/meetup/i, '🤝', '#2563eb', '#9333ea'], [/workshop|python|react/i, '💻', '#2f6bff', '#5b21b6'], [/conference|summit/i, '🎤', '#4f46e5', '#be185d']]
+export function fallbackFor(ev = {}) {
+  const key = `${ev.title || ''} ${ev.category_name || ''}`; const [, icon, c1, c2] = THEMES.find(([re]) => re.test(key)) || [0, '🎟️', '#2f6bff', '#5b21b6']
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='800' height='400'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${c1}'/><stop offset='1' stop-color='${c2}'/></linearGradient></defs><rect width='800' height='400' fill='url(#g)'/><circle cx='120' cy='80' r='120' fill='white' opacity='.08'/><circle cx='700' cy='340' r='160' fill='white' opacity='.08'/><text x='400' y='250' font-size='150' text-anchor='middle'>${icon}</text></svg>`
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg)
+}
+export const onImgError = (e) => { const img = e.currentTarget; img.onerror = null; img.src = img.dataset.fallback }
+export function statusBadge(ev) {
+  if (ev.time_status === 'live') return { text: 'Live now', cls: 'bg-emerald-500 animate-pulse' }
+  if (ev.time_status === 'ended') return { text: 'Ended', cls: 'bg-slate-600' }
+  const d = ev.days_until
+  if (d === 0) return { text: 'Today', cls: 'bg-amber-500' }
+  return d === 1 ? { text: 'Tomorrow', cls: 'bg-amber-500' } : { text: `In ${d} days`, cls: 'bg-white/25' }
+}
